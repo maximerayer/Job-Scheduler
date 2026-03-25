@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Job Scheduler</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #22263a;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0f2ff;
+  --muted: #7a7f9a;
+  --accent: #4f7cff;
+  --accent2: #7c5cfc;
+  --danger: #ff5c5c;
+  --warning: #ffb347;
+  --success: #4fdb8a;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{font-family:'DM Mono',monospace;font-size:15px;color:var(--accent);letter-spacing:0.04em;}
+.logo span{color:var(--muted);}
+.header-actions{display:flex;gap:10px;align-items:center;}
+
+/* TABS */
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;gap:4px;}
+.tab{padding:14px 18px;font-size:14px;font-weight:500;color:var(--muted);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* VIEWS */
+.view{display:none;padding:20px;}
+.view.active{display:block;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;border:none;transition:all 0.18s;white-space:nowrap;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:#6b8fff;transform:translateY(-1px);}
+.btn-primary:active{transform:scale(0.97);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border2);}
+.btn-ghost:hover{background:var(--surface2);color:var(--text);}
+.btn-danger{background:rgba(255,92,92,0.12);color:var(--danger);border:1px solid rgba(255,92,92,0.25);}
+.btn-danger:hover{background:rgba(255,92,92,0.2);}
+.btn-lg{padding:16px 24px;font-size:16px;border-radius:var(--radius);width:100%;}
+.btn-icon{width:40px;height:40px;padding:0;border-radius:var(--radius-sm);}
+
+/* ADD JOB BUTTON BIG */
+.add-fab{position:fixed;bottom:24px;right:20px;width:60px;height:60px;border-radius:50%;background:var(--accent);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 24px rgba(79,124,255,0.4);border:none;z-index:200;transition:all 0.2s;}
+.add-fab:hover{transform:scale(1.08);background:#6b8fff;}
+.add-fab:active{transform:scale(0.95);}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px;}
+.card-title{font-size:15px;font-weight:600;color:var(--text);line-height:1.3;}
+.card-sub{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4;}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500;}
+.badge-worker{background:rgba(79,124,255,0.15);color:#7fa8ff;}
+.badge-status-active{background:rgba(79,219,138,0.15);color:#4fdb8a;}
+.badge-status-pending{background:rgba(255,179,71,0.15);color:#ffb347;}
+.badge-status-done{background:rgba(122,127,154,0.15);color:#9da3bf;}
+.badge-clash{background:rgba(255,92,92,0.15);color:var(--danger);}
+.badge-date{background:var(--surface2);color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;}
+
+/* CLASH ALERT */
+.clash-banner{background:rgba(255,92,92,0.1);border:1px solid rgba(255,92,92,0.3);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;font-size:13px;color:var(--danger);line-height:1.5;}
+.clash-banner strong{display:block;margin-bottom:2px;font-size:14px;}
+.warning-banner{background:rgba(255,179,71,0.1);border:1px solid rgba(255,179,71,0.3);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;font-size:13px;color:var(--warning);line-height:1.5;}
+.warning-banner strong{display:block;margin-bottom:2px;}
+
+/* FORM */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:300;display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;width:100%;max-width:600px;padding:24px 20px 40px;max-height:92vh;overflow-y:auto;animation:slideUp 0.25s ease;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 20px;}
+.modal-title{font-size:20px;font-weight:600;margin-bottom:20px;}
+.form-group{margin-bottom:16px;}
+label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px;letter-spacing:0.02em;}
+input,textarea,select{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:14px 14px;font-size:15px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none;transition:border-color 0.2s;-webkit-appearance:none;}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);}
+input[type="date"]{color-scheme:dark;}
+select option{background:var(--surface2);}
+textarea{resize:vertical;min-height:80px;line-height:1.5;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-actions{display:flex;gap:10px;margin-top:20px;}
+.form-actions .btn{flex:1;padding:16px;}
+
+/* GANTT */
+.gantt-outer{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.gantt-wrap{min-width:700px;}
+.gantt-controls{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.gantt-filter{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none;-webkit-appearance:none;}
+.g-header{display:grid;align-items:end;padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:4px;}
+.g-row{display:grid;align-items:center;min-height:44px;border-bottom:1px solid var(--border);padding:4px 0;transition:background 0.15s;}
+.g-row:hover{background:var(--surface2);}
+.g-label{font-size:11px;color:var(--text);line-height:1.3;padding-right:8px;overflow:hidden;}
+.g-label-sub{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.g-area{position:relative;height:28px;}
+.g-bar{position:absolute;top:4px;height:20px;border-radius:5px;display:flex;align-items:center;padding:0 7px;font-size:9px;font-weight:600;white-space:nowrap;overflow:hidden;cursor:pointer;transition:opacity 0.15s;}
+.g-bar:hover{opacity:0.85;}
+.g-clash-line{position:absolute;top:0;bottom:0;width:2px;background:var(--danger);opacity:0.5;pointer-events:none;}
+.g-who{padding:0 4px;}
+.g-badge{display:inline-block;font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px;white-space:nowrap;}
+.date-tick{position:absolute;font-size:9px;transform:translateX(-50%);color:var(--muted);font-family:'DM Mono',monospace;}
+
+/* WORKERS VIEW */
+.worker-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;}
+.worker-name{font-size:16px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:10px;}
+.worker-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+.worker-jobs{display:flex;flex-direction:column;gap:6px;}
+.worker-job-item{background:var(--surface2);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;}
+.worker-job-name{font-weight:500;color:var(--text);}
+.worker-job-dates{color:var(--muted);font-size:12px;font-family:'DM Mono',monospace;margin-top:2px;}
+
+/* SETUP */
+.setup-card{background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
+.setup-title{font-size:16px;font-weight:600;margin-bottom:6px;}
+.setup-sub{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;}
+.setup-steps{counter-reset:steps;}
+.setup-step{counter-increment:steps;display:flex;gap:12px;margin-bottom:12px;font-size:13px;color:var(--muted);line-height:1.5;}
+.setup-step::before{content:counter(steps);background:var(--accent);color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;margin-top:1px;}
+.setup-step a{color:var(--accent);text-decoration:none;}
+.input-url{font-size:13px;padding:12px 14px;}
+.url-saved{font-size:12px;color:var(--success);margin-top:6px;}
+
+/* SYNC STATUS */
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block;margin-right:5px;}
+.sync-dot.offline{background:var(--muted);}
+.sync-dot.syncing{background:var(--warning);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.sync-label{font-size:12px;color:var(--muted);}
+
+/* EMPTY */
+.empty{text-align:center;padding:48px 20px;color:var(--muted);}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-title{font-size:16px;font-weight:500;color:var(--text);margin-bottom:6px;}
+.empty-sub{font-size:13px;line-height:1.6;}
+
+/* CONFIRM DIALOG */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:400;display:none;align-items:center;justify-content:center;padding:20px;}
+.confirm-overlay.open{display:flex;}
+.confirm-box{background:var(--surface);border-radius:var(--radius);padding:24px;width:100%;max-width:340px;}
+.confirm-title{font-size:17px;font-weight:600;margin-bottom:8px;}
+.confirm-sub{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+.confirm-actions{display:flex;gap:10px;}
+.confirm-actions .btn{flex:1;}
+
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:12px 18px;font-size:13px;font-weight:500;opacity:0;transition:all 0.3s;z-index:500;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:rgba(79,219,138,0.4);color:var(--success);}
+.toast.error{border-color:rgba(255,92,92,0.4);color:var(--danger);}
+
+@media(min-width:600px){
+  .modal-overlay{align-items:center;}
+  .modal{border-radius:var(--radius);max-height:85vh;}
+  .modal-handle{display:none;}
+  .view{padding:24px 28px;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">SCHED<span>ULER</span></div>
+  <div class="header-actions">
+    <span class="sync-label"><span class="sync-dot offline" id="syncDot"></span><span id="syncLabel">Offline mode</span></span>
+  </div>
+</div>
+
+<div class="tabs" style="overflow-x:auto;">
+  <button class="tab active" onclick="switchTab('fortnight')">2-Week view</button>
+  <button class="tab" onclick="switchTab('monthly')">Monthly outlook</button>
+  <button class="tab" onclick="switchTab('assign')">Labour assignment</button>
+  <button class="tab" onclick="switchTab('jobs')">Jobs</button>
+  <button class="tab" onclick="switchTab('workers')">Workers</button>
+  <button class="tab" onclick="switchTab('clashes')">Clashes <span id="clashCount" style="background:rgba(255,92,92,0.2);color:var(--danger);border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px;"></span></button>
+  <button class="tab" onclick="switchTab('setup')">Setup</button>
+</div>
+
+<div id="view-fortnight" class="view active">
+  <div class="gantt-controls">
+    <select class="gantt-filter" id="ganttFilter" onchange="renderGantt()">
+      <option value="">All workers</option>
+    </select>
+    <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+      <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="shiftFortnight(-14)">&#8592; Prev</button>
+      <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="resetFortnight()">Today</button>
+      <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="shiftFortnight(14)">Next &#8594;</button>
+    </div>
+  </div>
+  <div id="fortnightLabel" style="font-size:13px;color:var(--muted);margin-bottom:12px;font-family:'DM Mono',monospace;"></div>
+  <div class="gantt-outer"><div class="gantt-wrap" id="ganttWrap"></div></div>
+</div>
+
+<div id="view-monthly" class="view" style="display:none;">
+  <div class="gantt-controls">
+    <select class="gantt-filter" id="monthlyFilter" onchange="renderMonthly()">
+      <option value="">All workers</option>
+    </select>
+    <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+      <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="shiftMonthly(-1)">&#8592; Prev</button>
+      <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="resetMonthly()">This month</button>
+      <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="shiftMonthly(1)">Next &#8594;</button>
+    </div>
+  </div>
+  <div id="monthlyLabel" style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:14px;"></div>
+  <div class="gantt-outer"><div class="gantt-wrap" id="monthlyWrap"></div></div>
+</div>
+
+<div id="view-assign" class="view" style="display:none;">
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
+    <div style="font-size:18px;font-weight:600;flex:1;">Labour assignment</div>
+    <button class="btn btn-ghost" style="font-size:13px;padding:8px 14px;" onclick="shiftAssign(-14)">&#8592; Prev</button>
+    <button class="btn btn-ghost" style="font-size:13px;padding:8px 14px;" onclick="resetAssign()">This fortnight</button>
+    <button class="btn btn-ghost" style="font-size:13px;padding:8px 14px;" onclick="shiftAssign(14)">Next &#8594;</button>
+  </div>
+  <div id="assignPeriodLabel" style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:16px;"></div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;">
+      <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;">Staff</div>
+      <div id="staffPool" style="display:flex;flex-wrap:wrap;gap:7px;min-height:36px;"></div>
+      <button onclick="openAddPoolWorker('staff')" style="margin-top:10px;font-size:12px;background:none;border:1px dashed var(--border2);color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;width:100%;">+ Add staff</button>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;">
+      <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;">Subcontractors</div>
+      <div id="subPool" style="display:flex;flex-wrap:wrap;gap:7px;min-height:36px;"></div>
+      <button onclick="openAddPoolWorker('sub')" style="margin-top:10px;font-size:12px;background:none;border:1px dashed var(--border2);color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;width:100%;">+ Add subcontractor</button>
+    </div>
+  </div>
+
+  <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Drag a worker chip into any cell to assign them. Drag back to the pool to remove. Workers turn red when fully assigned for that day.</div>
+
+  <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+    <div id="assignTable" style="min-width:600px;"></div>
+  </div>
+
+  <div style="margin-top:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;">
+    <div style="font-size:14px;font-weight:600;margin-bottom:12px;">simPRO daily summary — copy to clipboard</div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+      <select id="simproDateSel" style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:8px 12px;font-size:13px;font-family:inherit;color:var(--text);outline:none;" onchange="renderSimproSummary()"></select>
+      <button class="btn btn-primary" style="padding:8px 16px;font-size:13px;" onclick="copySimPRO()">Copy to clipboard</button>
+    </div>
+    <div id="simproOutput" style="background:var(--surface2);border-radius:var(--radius-sm);padding:14px;font-size:13px;font-family:'DM Mono',monospace;line-height:1.8;color:var(--text);white-space:pre-wrap;min-height:80px;"></div>
+  </div>
+</div>
+
+<!-- Add pool worker modal -->
+<div class="modal-overlay" id="poolWorkerModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="poolWorkerTitle">Add staff member</div>
+    <div class="form-group">
+      <label>Name</label>
+      <input type="text" id="poolWorkerName" placeholder="e.g. Rohan">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closePoolWorkerModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="savePoolWorker()" style="flex:2;">Add</button>
+    </div>
+  </div>
+</div>
+  <div id="jobsList"></div>
+</div>
+
+<div id="view-workers" class="view" style="display:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <div style="font-size:18px;font-weight:600;">Workers</div>
+    <button class="btn btn-ghost" onclick="openWorkerForm()">+ Add worker</button>
+  </div>
+  <div id="workersList"></div>
+</div>
+
+<div id="view-clashes" class="view" style="display:none;">
+  <div style="font-size:18px;font-weight:600;margin-bottom:16px;">Clashes & alerts</div>
+  <div id="clashesList"></div>
+</div>
+
+<div id="view-setup" class="view" style="display:none;">
+  <div style="font-size:18px;font-weight:600;margin-bottom:16px;">Google Sheets setup</div>
+  <div class="setup-card">
+    <div class="setup-title">Connect your live data</div>
+    <div class="setup-sub">This app reads and writes jobs from a Google Sheet — so every manager sees the same data in real time from any device.</div>
+    <div class="setup-steps">
+      <div class="setup-step">Go to <a href="https://sheets.google.com" target="_blank">sheets.google.com</a> and create a new blank spreadsheet.</div>
+      <div class="setup-step">Name the first sheet <strong>Jobs</strong> and the second sheet <strong>Workers</strong>.</div>
+      <div class="setup-step">In the Jobs sheet, add these headers in row 1 exactly: <br><code style="background:var(--surface2);padding:3px 6px;border-radius:4px;font-size:11px;">id | name | scope | start | end | labour | notes | status</code></div>
+      <div class="setup-step">In the Workers sheet, add headers: <code style="background:var(--surface2);padding:3px 6px;border-radius:4px;font-size:11px;">name | color</code> and fill in your workers.</div>
+      <div class="setup-step">Click <strong>Extensions → Apps Script</strong>, paste the web app script below, deploy as a web app (anyone can access), and copy the URL.</div>
+      <div class="setup-step">Paste the deployed web app URL below and tap Save.</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:14px;margin:14px 0;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);line-height:1.7;overflow-x:auto;white-space:pre;">// Paste this in Apps Script — replaces everything:
+function doGet(e) {
+  var p = e.parameter;
+  var callback = p.callback;
+  var result;
+
+  if (p.method === 'post' && p.data) {
+    // write path — data comes in via GET param
+    var payload = JSON.parse(decodeURIComponent(p.data));
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(payload.sheet || 'Jobs');
+    if (payload.action === 'set') {
+      var headers = sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0];
+      var lastRow = sheet.getLastRow();
+      if (lastRow > 1) sheet.deleteRows(2, lastRow - 1);
+      payload.rows.forEach(function(r) {
+        sheet.appendRow(headers.map(function(h){
+          return r[h] !== undefined ? r[h] : '';
+        }));
+      });
+    }
+    result = { ok: true };
+  } else {
+    // read path
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetName = p.sheet || 'Jobs';
+    var sheet = ss.getSheetByName(sheetName);
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    result = data.slice(1).filter(function(r){
+      return r.some(function(c){ return c !== ''; });
+    }).map(function(r){
+      var obj = {};
+      headers.forEach(function(h,i){ obj[h] = r[i]; });
+      return obj;
+    });
+  }
+
+  var json = JSON.stringify(result);
+  if (callback) {
+    return ContentService
+      .createTextOutput(callback + '(' + json + ')')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService
+    .createTextOutput(json)
+    .setMimeType(ContentService.MimeType.JSON);
+}</div>
+    <div class="form-group">
+      <label>Your Apps Script Web App URL</label>
+      <input type="url" id="sheetUrl" class="input-url" placeholder="https://script.google.com/macros/s/..." value="">
+      <div id="urlSaved" class="url-saved" style="display:none;">Connected</div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="saveSheetUrl()" style="flex:1;">Save & connect</button>
+      <button class="btn btn-ghost" onclick="testConnection()">Test</button>
+    </div>
+  </div>
+  <div class="setup-card" style="border-color:var(--border);">
+    <div class="setup-title" style="font-size:14px;">Working offline?</div>
+    <div class="setup-sub" style="margin-bottom:8px;">Without a Google Sheet URL, the app stores data locally on this device only. To share with the team, complete the setup above.</div>
+    <button class="btn btn-ghost" onclick="exportData()" style="font-size:13px;">Export data as JSON</button>
+  </div>
+</div>
+
+<!-- Add Job FAB -->
+<button class="add-fab" onclick="openJobForm()" title="Add job">+</button>
+
+<!-- Job Modal -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Add job</div>
+    <div class="form-group">
+      <label>Job name & address</label>
+      <input type="text" id="fName" placeholder="e.g. 23 Cuthbert St, Queens Park">
+    </div>
+    <div class="form-group">
+      <label>Scope / description</label>
+      <textarea id="fScope" placeholder="e.g. Main house rough-in, drainage"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Start date</label>
+        <input type="date" id="fStart">
+      </div>
+      <div class="form-group">
+        <label>End date</label>
+        <input type="date" id="fEnd">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Labour suggestion</label>
+      <div id="labourPicker" style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px;min-height:48px;cursor:pointer;" onclick="toggleLabourDropdown()">
+        <div id="labourChips" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;"></div>
+        <div id="labourPlaceholder" style="font-size:14px;color:var(--muted);padding:2px 4px;">Tap to select workers...</div>
+      </div>
+      <div id="labourDropdown" style="display:none;background:var(--surface2);border:1px solid var(--accent);border-radius:var(--radius-sm);margin-top:4px;overflow:hidden;max-height:220px;overflow-y:auto;" id="labourDropdown">
+        <div id="labourOptions"></div>
+        <div style="padding:8px 10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);">Tap a name to add or remove. Workers are managed in the Workers tab.</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="fNotes" placeholder="Any extra info, access details, client contacts..." style="min-height:60px;"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select id="fStatus">
+        <option value="pending">Pending</option>
+        <option value="active">Active</option>
+        <option value="done">Done</option>
+      </select>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeJobModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveJob()" style="flex:2;">Save job</button>
+    </div>
+  </div>
+</div>
+
+<!-- Worker Modal -->
+<div class="modal-overlay" id="workerModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add worker</div>
+    <div class="form-group">
+      <label>Name</label>
+      <input type="text" id="wName" placeholder="e.g. Rohan">
+    </div>
+    <div class="form-group">
+      <label>Colour (for Gantt chart)</label>
+      <input type="color" id="wColor" value="#4f7cff" style="height:48px;padding:4px 8px;cursor:pointer;">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeWorkerModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveWorker()" style="flex:2;">Save worker</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirmTitle">Delete job?</div>
+    <div class="confirm-sub" id="confirmSub">This cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirmOk">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let jobs = [];
+let workers = [];
+let editingJobId = null;
+let sheetUrl = '';
+let syncing = false;
+
+const COLORS = ['#4f7cff','#4fdb8a','#ffb347','#ff5c7a','#7c5cfc','#5ce8e8','#ff9f5c','#c084fc','#34d399','#fb923c'];
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+
+function load(){
+  const d = localStorage.getItem('scheduler_data');
+  if(d){const p=JSON.parse(d);jobs=p.jobs||[];workers=p.workers||[];}
+  sheetUrl = localStorage.getItem('scheduler_sheet_url')||'';
+  if(sheetUrl)document.getElementById('sheetUrl').value=sheetUrl;
+  if(sheetUrl)setSyncStatus('online');
+}
+
+function save(){
+  localStorage.setItem('scheduler_data',JSON.stringify({jobs,workers}));
+  if(sheetUrl) pushToSheet();
+}
+
+function setSyncStatus(state){
+  const dot=document.getElementById('syncDot');
+  const lbl=document.getElementById('syncLabel');
+  dot.className='sync-dot'+(state==='offline'?' offline':state==='syncing'?' syncing':'');
+  lbl.textContent=state==='online'?'Live':state==='syncing'?'Syncing...':'Offline mode';
+}
+
+async function pushToSheet(){
+  if(!sheetUrl||syncing)return;
+  syncing=true;setSyncStatus('syncing');
+  try{
+    const encoded=encodeURIComponent(JSON.stringify({action:'set',sheet:'Jobs',rows:jobs}));
+    await jsonpRequest(sheetUrl+'?method=post&data='+encoded);
+    setSyncStatus('online');showToast('Saved to Google Sheets','success');
+  }catch(e){setSyncStatus('offline');showToast('Offline — saved locally','error');}
+  syncing=false;
+}
+
+async function pullFromSheet(){
+  if(!sheetUrl)return;
+  setSyncStatus('syncing');
+  try{
+    const d=await jsonpRequest(sheetUrl+'?sheet=Jobs&t='+Date.now());
+    if(Array.isArray(d)&&d.length>0){
+      jobs=d.map(j=>({
+        id:j.id||uid(),name:j.name||'',scope:j.scope||'',
+        start:j.start||'',end:j.end||'',labour:j.labour||'',
+        notes:j.notes||'',status:j.status||'pending'
+      })).filter(j=>j.name);
+      localStorage.setItem('scheduler_data',JSON.stringify({jobs,workers}));
+    }
+    setSyncStatus('online');
+  }catch(e){setSyncStatus('offline');}
+}
+
+function jsonpRequest(url){
+  return new Promise((resolve,reject)=>{
+    const cb='_jscb_'+Date.now();
+    const script=document.createElement('script');
+    const timeout=setTimeout(()=>{
+      cleanup();reject(new Error('timeout'));
+    },10000);
+    function cleanup(){
+      delete window[cb];
+      if(script.parentNode)script.parentNode.removeChild(script);
+      clearTimeout(timeout);
+    }
+    window[cb]=function(data){cleanup();resolve(data);};
+    script.onerror=()=>{cleanup();reject(new Error('script error'));};
+    script.src=url+(url.includes('?')?'&':'?')+'callback='+cb;
+    document.head.appendChild(script);
+  });
+}
+
+function saveSheetUrl(){
+  sheetUrl=document.getElementById('sheetUrl').value.trim();
+  localStorage.setItem('scheduler_sheet_url',sheetUrl);
+  document.getElementById('urlSaved').style.display='block';
+  showToast('URL saved — testing connection...','success');
+  pullFromSheet().then(()=>renderAll());
+}
+
+async function testConnection(){
+  if(!sheetUrl){showToast('Enter a URL first','error');return;}
+  setSyncStatus('syncing');
+  try{
+    const d=await jsonpRequest(sheetUrl+'?sheet=Jobs&t='+Date.now());
+    if(Array.isArray(d)){
+      setSyncStatus('online');
+      document.getElementById('urlSaved').style.display='block';
+      showToast('Connected! Found '+d.length+' job(s) in sheet','success');
+    } else {
+      throw new Error('unexpected');
+    }
+  }catch(e){
+    setSyncStatus('offline');
+    showToast('Still cannot connect — see instructions below','error');
+  }
+}
+
+
+function exportData(){
+  const blob=new Blob([JSON.stringify({jobs,workers},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scheduler-export.json';a.click();
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names=['fortnight','monthly','assign','jobs','workers','clashes','setup'];
+    t.classList.toggle('active',names[i]===name);
+  });
+  document.querySelectorAll('.view').forEach(v=>v.style.display='none');
+  document.getElementById('view-'+name).style.display='block';
+  if(name==='fortnight')renderGantt();
+  if(name==='monthly')renderMonthly();
+  if(name==='assign')renderAssign();
+  if(name==='jobs')renderJobs();
+  if(name==='workers')renderWorkers();
+  if(name==='clashes')renderClashes();
+}
+
+// ── LABOUR PICKER ──────────────────────────────────────────────────
+let selectedLabour=[];
+
+function renderLabourPicker(){
+  const chips=document.getElementById('labourChips');
+  const placeholder=document.getElementById('labourPlaceholder');
+  const options=document.getElementById('labourOptions');
+  const allWorkers=[
+    ...(poolWorkers.staff||[]),
+    ...(poolWorkers.sub||[]),
+    ...workers.map(w=>w.name)
+  ];
+  const unique=[...new Set(allWorkers)].filter(Boolean).sort();
+
+  // render selected chips inside picker box
+  chips.innerHTML=selectedLabour.map(w=>{
+    const col=getWorkerColor(w);
+    return `<span style="display:inline-flex;align-items:center;gap:4px;background:${col};color:#fff;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:500;">
+      ${w}
+      <span onclick="removeLabour('${w}');event.stopPropagation();" style="cursor:pointer;opacity:0.8;font-size:15px;line-height:1;">×</span>
+    </span>`;
+  }).join('');
+  placeholder.style.display=selectedLabour.length?'none':'block';
+
+  // render dropdown options
+  if(!unique.length){
+    options.innerHTML='<div style="padding:14px;font-size:13px;color:var(--muted);text-align:center;">No workers added yet.<br>Go to the Workers tab to add your team.</div>';
+    return;
+  }
+  options.innerHTML=unique.map(w=>{
+    const selected=selectedLabour.includes(w);
+    const col=getWorkerColor(w);
+    return `<div onclick="toggleLabour('${w}')" style="display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--border);background:${selected?'rgba(79,124,255,0.1)':'transparent'};transition:background 0.15s;">
+      <span style="width:12px;height:12px;border-radius:50%;background:${col};flex-shrink:0;"></span>
+      <span style="font-size:14px;flex:1;color:var(--text);">${w}</span>
+      <span style="font-size:18px;color:${selected?'var(--accent)':'var(--border2)'};">${selected?'✓':''}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleLabourDropdown(){
+  const dd=document.getElementById('labourDropdown');
+  const isOpen=dd.style.display!=='none';
+  dd.style.display=isOpen?'none':'block';
+  if(!isOpen)renderLabourPicker();
+}
+
+function toggleLabour(name){
+  if(selectedLabour.includes(name)){
+    selectedLabour=selectedLabour.filter(w=>w!==name);
+  } else {
+    selectedLabour.push(name);
+  }
+  renderLabourPicker();
+}
+
+function removeLabour(name){
+  selectedLabour=selectedLabour.filter(w=>w!==name);
+  renderLabourPicker();
+}
+// ── END LABOUR PICKER ──────────────────────────────────────────────
+
+function openJobForm(id=null){
+  editingJobId=id;
+  document.getElementById('modalTitle').textContent=id?'Edit job':'Add job';
+  selectedLabour=[];
+  if(id){
+    const j=jobs.find(x=>x.id===id);
+    if(j){
+      document.getElementById('fName').value=j.name||'';
+      document.getElementById('fScope').value=j.scope||'';
+      document.getElementById('fStart').value=j.start||'';
+      document.getElementById('fEnd').value=j.end||'';
+      document.getElementById('fNotes').value=j.notes||'';
+      document.getElementById('fStatus').value=j.status||'pending';
+      if(j.labour){
+        selectedLabour=j.labour.split(/[,+&\/]/).map(x=>x.trim()).filter(Boolean);
+      }
+    }
+  } else {
+    ['fName','fScope','fStart','fEnd','fNotes'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('fStatus').value='pending';
+  }
+  document.getElementById('labourDropdown').style.display='none';
+  renderLabourPicker();
+  document.getElementById('jobModal').classList.add('open');
+  setTimeout(()=>document.getElementById('fName').focus(),300);
+}
+
+function closeJobModal(){
+  document.getElementById('jobModal').classList.remove('open');
+  document.getElementById('labourDropdown').style.display='none';
+}
+
+function saveJob(){
+  const name=document.getElementById('fName').value.trim();
+  const start=document.getElementById('fStart').value;
+  const end=document.getElementById('fEnd').value;
+  if(!name){showToast('Please enter a job name','error');return;}
+  if(!start||!end){showToast('Please enter start and end dates','error');return;}
+  if(new Date(end)<new Date(start)){showToast('End date must be after start date','error');return;}
+  const job={
+    id:editingJobId||uid(),
+    name,
+    scope:document.getElementById('fScope').value.trim(),
+    start,end,
+    labour:selectedLabour.join(', '),
+    notes:document.getElementById('fNotes').value.trim(),
+    status:document.getElementById('fStatus').value,
+  };
+  if(editingJobId){jobs=jobs.map(j=>j.id===editingJobId?job:j);}
+  else{jobs.push(job);}
+  save();closeJobModal();renderAll();
+  showToast(editingJobId?'Job updated':'Job added','success');
+}
+
+function confirmDelete(id,type='job'){
+  const overlay=document.getElementById('confirmOverlay');
+  const item=type==='job'?jobs.find(j=>j.id===id):workers.find(w=>w.id===id);
+  document.getElementById('confirmTitle').textContent=`Delete ${type}?`;
+  document.getElementById('confirmSub').textContent=`"${item?.name}" will be removed. This cannot be undone.`;
+  document.getElementById('confirmOk').onclick=()=>{
+    if(type==='job')jobs=jobs.filter(j=>j.id!==id);
+    else workers=workers.filter(w=>w.id!==id);
+    save();closeConfirm();renderAll();showToast('Deleted','success');
+  };
+  overlay.classList.add('open');
+}
+function closeConfirm(){document.getElementById('confirmOverlay').classList.remove('open');}
+
+function openWorkerForm(){document.getElementById('workerModal').classList.add('open');}
+function closeWorkerModal(){document.getElementById('workerModal').classList.remove('open');}
+function saveWorker(){
+  const name=document.getElementById('wName').value.trim();
+  if(!name){showToast('Enter a name','error');return;}
+  workers.push({id:uid(),name,color:document.getElementById('wColor').value});
+  save();closeWorkerModal();renderWorkers();updateWorkerFilter();showToast('Worker added','success');
+}
+
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show '+(type||'');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2500);
+}
+
+function getWorkerColor(name){
+  const w=workers.find(x=>x.name.toLowerCase()===name?.toLowerCase());
+  if(w)return w.color;
+  const hash=name?[...name].reduce((a,c)=>a+c.charCodeAt(0),0):0;
+  return COLORS[hash%COLORS.length];
+}
+
+function detectClashes(){
+  const clashes=[];
+  const sorted=[...jobs].filter(j=>j.start&&j.end&&j.labour&&j.status!=='done');
+  for(let i=0;i<sorted.length;i++){
+    for(let k=i+1;k<sorted.length;k++){
+      const a=sorted[i],b=sorted[k];
+      const aWorkers=a.labour.split(/[,+&\/]/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+      const bWorkers=b.labour.split(/[,+&\/]/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+      const shared=aWorkers.filter(w=>bWorkers.includes(w));
+      if(!shared.length)continue;
+      const aStart=new Date(a.start),aEnd=new Date(a.end),bStart=new Date(b.start),bEnd=new Date(b.end);
+      if(aStart<=bEnd&&bStart<=aEnd){
+        clashes.push({workers:shared,jobA:a,jobB:b,
+          overlap:`${formatDate(Math.max(aStart,bStart))} – ${formatDate(Math.min(aEnd,bEnd))}`});
+      }
+    }
+  }
+  return clashes;
+}
+
+function formatDate(d){
+  const dt=new Date(d);
+  return dt.toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+}
+
+function renderAll(){
+  renderGantt();renderMonthly();renderJobs();renderWorkers();renderClashes();updateWorkerFilter();updateClashCount();
+}
+
+function updateClashCount(){
+  const c=detectClashes();
+  const el=document.getElementById('clashCount');
+  el.textContent=c.length>0?c.length:'';
+  el.style.display=c.length>0?'inline':'none';
+}
+
+function updateWorkerFilter(){
+  const names=new Set(jobs.flatMap(j=>j.labour?j.labour.split(/[,+&\/]/).map(x=>x.trim()):[]));
+  ['ganttFilter','monthlyFilter'].forEach(id=>{
+    const sel=document.getElementById(id);if(!sel)return;
+    const cur=sel.value;
+    sel.innerHTML='<option value="">All workers</option>';
+    names.forEach(n=>{if(n){const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);}});
+    sel.value=cur;
+  });
+}
+
+let fortnightOffset=0;
+let monthlyOffset=0;
+function shiftFortnight(days){fortnightOffset+=days;renderGantt();}
+function resetFortnight(){fortnightOffset=0;renderGantt();}
+function shiftMonthly(months){monthlyOffset+=months;renderMonthly();}
+function resetMonthly(){monthlyOffset=0;renderMonthly();}
+
+function buildGanttRows(visible,START,TOTAL,clashJobIds){
+  const nameW='190px';const whoW='85px';const cols=`${nameW} 1fr ${whoW}`;
+  function pct(d){return Math.max(0,Math.min(100,(d/TOTAL*100)))+''+'%';}
+  function off(dateStr){return(new Date(dateStr)-START)/86400000;}
+  let html=`<div class="g-header" style="grid-template-columns:${cols};"><div style="font-size:10px;color:var(--muted);padding-left:2px;">Project</div><div style="position:relative;height:20px;" id="ghDateRow"></div><div style="font-size:10px;color:var(--muted);padding-left:4px;">Labour</div></div>`;
+  visible.sort((a,b)=>new Date(a.start)-new Date(b.start)).forEach(j=>{
+    const sd=Math.max(0,off(j.start));
+    const ed=Math.min(TOTAL,off(j.end));
+    const dur=Math.max(ed-sd,0.5);
+    const col=j.labour?getWorkerColor(j.labour.split(/[,+&\/]/)[0].trim()):'#888';
+    const isClash=clashJobIds.has(j.id);
+    html+=`<div class="g-row" style="grid-template-columns:${cols};">
+      <div class="g-label"><div>${j.name}</div><div class="g-label-sub">${j.scope||''}</div></div>
+      <div class="g-area"><div class="g-bar" onclick="openJobForm('${j.id}')" style="left:${pct(sd)};width:${pct(dur+1)};background:${col};color:#fff;outline:${isClash?'2px solid var(--danger)':'none'};" title="${j.name}"></div></div>
+      <div class="g-who"><span class="g-badge" style="background:${col}22;color:${col};max-width:82px;overflow:hidden;text-overflow:ellipsis;display:block;">${j.labour||'—'}</span></div>
+    </div>`;
+  });
+  return html;
+}
+
+function addTodayLine(rowId,START,TOTAL){
+  const row=document.getElementById(rowId);if(!row)return;
+  const today=new Date();today.setHours(0,0,0,0);
+  const todayOff=(today-START)/86400000;
+  function pct(d){return Math.max(0,Math.min(100,(d/TOTAL*100)))+''+'%';}
+  if(todayOff>=0&&todayOff<=TOTAL){
+    const tl=document.createElement('div');
+    tl.style.cssText=`position:absolute;left:${pct(todayOff)};top:-4px;bottom:-2000px;width:2px;background:var(--accent);opacity:0.6;pointer-events:none;z-index:1;`;
+    row.appendChild(tl);
+    const lbl=document.createElement('span');
+    lbl.style.cssText=`position:absolute;left:${pct(todayOff)};top:-18px;transform:translateX(-50%);font-size:9px;background:var(--accent);color:#fff;padding:1px 5px;border-radius:4px;font-weight:600;white-space:nowrap;`;
+    lbl.textContent='TODAY';row.appendChild(lbl);
+  }
+}
+
+function renderGantt(){
+  const wrap=document.getElementById('ganttWrap');
+  if(!jobs.length){wrap.innerHTML='<div class="empty"><div class="empty-icon">📅</div><div class="empty-title">No jobs yet</div><div class="empty-sub">Tap + to add your first job</div></div>';return;}
+  const filter=document.getElementById('ganttFilter').value.toLowerCase();
+  const today=new Date();today.setHours(0,0,0,0);
+  const START=new Date(today);START.setDate(START.getDate()+fortnightOffset);
+  const END=new Date(START);END.setDate(END.getDate()+14);
+  const TOTAL=14;
+  document.getElementById('fortnightLabel').textContent=
+    START.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})+
+    ' — '+END.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+  const visible=jobs.filter(j=>{
+    if(!j.start||!j.end||j.status==='done')return false;
+    const s=new Date(j.start),e=new Date(j.end);
+    if(s>END||e<START)return false;
+    if(filter&&(!j.labour||!j.labour.toLowerCase().includes(filter)))return false;
+    return true;
+  });
+  if(!visible.length){wrap.innerHTML='<div style="padding:32px 0;color:var(--muted);font-size:14px;text-align:center;">No active jobs in this 2-week window.<br><span style="font-size:12px;">Use Prev / Next to navigate, or check Monthly Outlook.</span></div>';return;}
+  const clashes=detectClashes();
+  const clashJobIds=new Set(clashes.flatMap(c=>[c.jobA.id,c.jobB.id]));
+  wrap.innerHTML=buildGanttRows(visible,START,TOTAL,clashJobIds);
+  const dhRow=document.getElementById('ghDateRow');
+  if(dhRow){
+    for(let i=0;i<=14;i+=2){
+      const dt=new Date(START);dt.setDate(dt.getDate()+i);
+      const sp=document.createElement('span');sp.className='date-tick';
+      sp.style.left=(i/14*100)+'%';
+      sp.textContent=dt.toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+      dhRow.appendChild(sp);
+    }
+    addTodayLine('ghDateRow',START,TOTAL);
+  }
+}
+
+function renderMonthly(){
+  const wrap=document.getElementById('monthlyWrap');if(!wrap)return;
+  const filter=document.getElementById('monthlyFilter').value.toLowerCase();
+  const today=new Date();today.setHours(0,0,0,0);
+  const base=new Date(today.getFullYear(),today.getMonth()+monthlyOffset,1);
+  const START=new Date(base);
+  const END=new Date(base.getFullYear(),base.getMonth()+1,0);END.setHours(23,59,59);
+  const TOTAL=Math.round((END-START)/86400000)+1;
+  document.getElementById('monthlyLabel').textContent=base.toLocaleDateString('en-AU',{month:'long',year:'numeric'});
+  const visible=jobs.filter(j=>{
+    if(!j.start||!j.end||j.status==='done')return false;
+    const s=new Date(j.start),e=new Date(j.end);
+    if(s>END||e<START)return false;
+    if(filter&&(!j.labour||!j.labour.toLowerCase().includes(filter)))return false;
+    return true;
+  });
+  if(!visible.length){wrap.innerHTML='<div style="padding:32px 0;color:var(--muted);font-size:14px;text-align:center;">No jobs scheduled this month.<br><span style="font-size:12px;">Navigate to another month or add new jobs.</span></div>';return;}
+  const clashes=detectClashes();
+  const clashJobIds=new Set(clashes.flatMap(c=>[c.jobA.id,c.jobB.id]));
+  wrap.innerHTML=buildGanttRows(visible,START,TOTAL,clashJobIds).replace('id="ghDateRow"','id="mhDateRow"');
+  const mhRow=document.getElementById('mhDateRow');
+  if(mhRow){
+    const step=Math.max(3,Math.ceil(TOTAL/8));
+    for(let i=0;i<TOTAL;i+=step){
+      const dt=new Date(START);dt.setDate(dt.getDate()+i);
+      const sp=document.createElement('span');sp.className='date-tick';
+      sp.style.left=(i/TOTAL*100)+'%';
+      sp.textContent=dt.toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+      mhRow.appendChild(sp);
+    }
+    addTodayLine('mhDateRow',START,TOTAL);
+  }
+}
+
+function renderJobs(){
+  const el=document.getElementById('jobsList');
+  if(!jobs.length){el.innerHTML=`<div class="empty"><div class="empty-icon">🔨</div><div class="empty-title">No jobs yet</div><div class="empty-sub">Tap the + button to add your first job.</div></div>`;return;}
+  const clashes=detectClashes();
+  const clashJobIds=new Set(clashes.flatMap(c=>[c.jobA.id,c.jobB.id]));
+  const sorted=[...jobs].sort((a,b)=>new Date(a.start)-new Date(b.start));
+  el.innerHTML=sorted.map(j=>`
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">${j.name}</div>
+          ${j.scope?`<div class="card-sub">${j.scope}</div>`:''}
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button class="btn btn-ghost btn-icon" onclick="openJobForm('${j.id}')" title="Edit">✏️</button>
+          <button class="btn btn-danger btn-icon" onclick="confirmDelete('${j.id}')" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="card-meta">
+        ${j.start?`<span class="badge badge-date">${formatDate(j.start)} → ${formatDate(j.end)}</span>`:''}
+        ${j.labour?`<span class="badge badge-worker">Suggested: ${j.labour}</span>`:''}
+        <span class="badge badge-status-${j.status||'pending'}">${j.status||'pending'}</span>
+        ${clashJobIds.has(j.id)?`<span class="badge badge-clash">⚠ Labour clash</span>`:''}
+      </div>
+      ${j.notes?`<div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5;border-top:1px solid var(--border);padding-top:8px;">${j.notes}</div>`:''}
+    </div>
+  `).join('');
+}
+
+function renderWorkers(){
+  const el=document.getElementById('workersList');
+  if(!workers.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon">👷</div><div class="empty-title">No workers added yet</div><div class="empty-sub">Add your team members to get colour-coded Gantt bars and better clash detection.</div></div>`;
+    return;
+  }
+  el.innerHTML=workers.map(w=>{
+    const wjobs=jobs.filter(j=>j.labour&&j.labour.toLowerCase().includes(w.name.toLowerCase())&&j.status!=='done');
+    return `<div class="worker-row">
+      <div class="worker-name">
+        <div class="worker-dot" style="background:${w.color};"></div>
+        ${w.name}
+        <button class="btn btn-danger" style="margin-left:auto;padding:6px 12px;font-size:12px;" onclick="confirmDelete('${w.id}','worker')">Remove</button>
+      </div>
+      ${wjobs.length?`<div class="worker-jobs">${wjobs.map(j=>`
+        <div class="worker-job-item">
+          <div class="worker-job-name">${j.name}</div>
+          <div class="worker-job-dates">${j.start?formatDate(j.start)+' → '+formatDate(j.end):''}</div>
+        </div>`).join('')}</div>`
+      :`<div style="font-size:13px;color:var(--muted);">No active jobs</div>`}
+    </div>`;
+  }).join('');
+}
+
+function renderClashes(){
+  const el=document.getElementById('clashesList');
+  const clashes=detectClashes();
+  const unassigned=jobs.filter(j=>!j.labour&&j.status!=='done');
+  if(!clashes.length&&!unassigned.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon" style="font-size:32px;">✅</div><div class="empty-title">No clashes detected</div><div class="empty-sub">All suggested labour looks good across active jobs.</div></div>`;
+    return;
+  }
+  let html='';
+  clashes.forEach(c=>{
+    html+=`<div class="clash-banner">
+      <strong>⚠ ${c.workers.map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(', ')} — double suggested</strong>
+      <span>${c.jobA.name}</span> and <span>${c.jobB.name}</span> overlap during <strong>${c.overlap}</strong>. Review labour suggestions.
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="openJobForm('${c.jobA.id}')">Edit ${c.jobA.name.split(',')[0]}</button>
+        <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="openJobForm('${c.jobB.id}')">Edit ${c.jobB.name.split(',')[0]}</button>
+      </div>
+    </div>`;
+  });
+  unassigned.forEach(j=>{
+    html+=`<div class="warning-banner">
+      <strong>No labour suggested — ${j.name}</strong>
+      ${j.start?`Scheduled ${formatDate(j.start)} → ${formatDate(j.end)}`:'No dates set'}. Assign someone before this job starts.
+      <div style="margin-top:8px;">
+        <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="openJobForm('${j.id}')">Assign labour</button>
+      </div>
+    </div>`;
+  });
+  el.innerHTML=html;
+}
+
+
+// ── LABOUR ASSIGNMENT ──────────────────────────────────────────────
+let assignOffset=0;
+let poolWorkers={staff:[],sub:[]};
+let assignments={};   // { "jobId_dateStr": ["Name","Name"] }
+let addingPoolType='staff';
+let dragWorker=null;
+let dragSource=null;  // 'pool' or cell key
+
+function loadAssign(){
+  const d=localStorage.getItem('assign_data');
+  if(d){const p=JSON.parse(d);poolWorkers=p.poolWorkers||{staff:[],sub:[]};assignments=p.assignments||{};}
+}
+function saveAssign(){
+  localStorage.setItem('assign_data',JSON.stringify({poolWorkers,assignments}));
+}
+
+function shiftAssign(days){assignOffset+=days;renderAssign();}
+function resetAssign(){assignOffset=0;renderAssign();}
+
+function getAssignDates(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const start=new Date(today);start.setDate(start.getDate()+assignOffset);
+  const days=[];
+  for(let i=0;i<14;i++){
+    const d=new Date(start);d.setDate(d.getDate()+i);
+    days.push(d);
+  }
+  return days;
+}
+
+function dateKey(d){return d.toISOString().slice(0,10);}
+
+function getActiveJobs(dates){
+  const start=dates[0],end=dates[dates.length-1];
+  return jobs.filter(j=>{
+    if(!j.start||!j.end||j.status==='done')return false;
+    const s=new Date(j.start),e=new Date(j.end);
+    return s<=end&&e>=start;
+  });
+}
+
+function getAllWorkers(){
+  return [...poolWorkers.staff,...poolWorkers.sub];
+}
+
+function getAssignedOnDay(dateStr){
+  const all=[];
+  Object.keys(assignments).forEach(key=>{
+    if(key.endsWith('_'+dateStr)){assignments[key].forEach(w=>all.push(w));}
+  });
+  return all;
+}
+
+function isWorkerAssignedOnDay(name,dateStr){
+  return getAssignedOnDay(dateStr).map(w=>w.toLowerCase()).includes(name.toLowerCase());
+}
+
+function renderAssign(){
+  const dates=getAssignDates();
+  const start=dates[0],end=dates[dates.length-1];
+  document.getElementById('assignPeriodLabel').textContent=
+    start.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})+
+    ' — '+end.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+
+  // render pools
+  renderPool('staff');
+  renderPool('sub');
+
+  // render assignment table
+  const activeJobs=getActiveJobs(dates);
+  const table=document.getElementById('assignTable');
+  if(!activeJobs.length){
+    table.innerHTML='<div style="padding:24px 0;color:var(--muted);font-size:14px;text-align:center;">No active jobs in this period. Add jobs first.</div>';
+    renderSimproDateOptions(dates);renderSimproSummary();return;
+  }
+
+  // build grid: jobs on Y, days on X
+  // header row
+  let html=`<table style="width:100%;border-collapse:collapse;font-size:12px;">`;
+  html+=`<thead><tr>`;
+  html+=`<th style="text-align:left;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);min-width:160px;position:sticky;left:0;z-index:2;font-weight:600;color:var(--muted);">Job</th>`;
+  dates.forEach(d=>{
+    const isToday=dateKey(d)===dateKey(new Date());
+    const dayStr=d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+    html+=`<th style="text-align:center;padding:6px 4px;background:${isToday?'rgba(79,124,255,0.15)':'var(--surface2)'};border:1px solid var(--border);min-width:90px;font-weight:${isToday?'600':'500'};color:${isToday?'var(--accent)':'var(--muted)'};font-size:10px;">${dayStr.replace(',',' ')}</th>`;
+  });
+  html+=`</tr></thead><tbody>`;
+
+  activeJobs.forEach(j=>{
+    html+=`<tr>`;
+    html+=`<td style="padding:8px 10px;background:var(--surface);border:1px solid var(--border);position:sticky;left:0;z-index:1;vertical-align:top;">
+      <div style="font-weight:500;font-size:12px;color:var(--text);line-height:1.3;">${j.name}</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:2px;">${j.scope||''}</div>
+    </td>`;
+    dates.forEach(d=>{
+      const dk=dateKey(d);
+      const cellKey=`${j.id}_${dk}`;
+      const jStart=new Date(j.start),jEnd=new Date(j.end);
+      const inRange=d>=jStart&&d<=jEnd;
+      const isToday=dk===dateKey(new Date());
+      const assigned=assignments[cellKey]||[];
+      if(!inRange){
+        html+=`<td style="background:var(--bg);border:1px solid var(--border);"></td>`;
+      } else {
+        const chips=assigned.map(w=>`
+          <span class="achip" draggable="true"
+            style="display:inline-flex;align-items:center;gap:4px;background:${getWorkerColor(w)};color:#fff;padding:3px 7px;border-radius:12px;font-size:11px;font-weight:500;cursor:grab;margin:2px;"
+            data-worker="${w}" data-cell="${cellKey}"
+            ondragstart="onChipDragStart(event,'${w}','${cellKey}')"
+          >${w}<span onclick="removeFromCell('${cellKey}','${w}')" style="cursor:pointer;opacity:0.7;font-size:13px;line-height:1;margin-left:2px;">×</span></span>`).join('');
+        html+=`<td id="cell_${cellKey}" style="padding:4px;background:${isToday?'rgba(79,124,255,0.06)':'var(--surface)'};border:1px solid var(--border);vertical-align:top;min-height:48px;"
+          ondragover="event.preventDefault();"
+          ondrop="onCellDrop(event,'${cellKey}')"
+          ondragenter="this.style.background='rgba(79,124,255,0.15)'"
+          ondragleave="this.style.background='${isToday?'rgba(79,124,255,0.06)':'var(--surface)'}'"
+        >${chips}</td>`;
+      }
+    });
+    html+=`</tr>`;
+  });
+  html+=`</tbody></table>`;
+  table.innerHTML=html;
+
+  renderSimproDateOptions(dates);
+  renderSimproSummary();
+}
+
+function renderPool(type){
+  const el=document.getElementById(type==='staff'?'staffPool':'subPool');
+  const workers=poolWorkers[type]||[];
+  const today=dateKey(new Date());
+  el.innerHTML=workers.map(w=>{
+    const usedToday=isWorkerAssignedOnDay(w,today);
+    const col=getWorkerColor(w);
+    return `<span class="achip" draggable="true"
+      style="display:inline-flex;align-items:center;gap:5px;background:${usedToday?'rgba(255,92,92,0.15)':'rgba(79,219,138,0.12)'};
+      color:${usedToday?'var(--danger)':'var(--success)'};
+      border:1px solid ${usedToday?'rgba(255,92,92,0.3)':'rgba(79,219,138,0.3)'};
+      padding:6px 12px;border-radius:16px;font-size:13px;font-weight:500;cursor:grab;"
+      data-worker="${w}" data-pool="${type}"
+      ondragstart="onPoolDragStart(event,'${w}','${type}')"
+    >
+      <span style="width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0;"></span>
+      ${w}
+      <span onclick="removeFromPool('${type}','${w}')" style="cursor:pointer;opacity:0.5;font-size:14px;margin-left:2px;">×</span>
+    </span>`;
+  }).join('');
+}
+
+function onPoolDragStart(e,worker,poolType){
+  dragWorker=worker;dragSource='pool_'+poolType;
+  e.dataTransfer.effectAllowed='copy';
+  e.dataTransfer.setData('text/plain',worker);
+}
+
+function onChipDragStart(e,worker,cellKey){
+  dragWorker=worker;dragSource='cell_'+cellKey;
+  e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setData('text/plain',worker);
+}
+
+function onCellDrop(e,cellKey){
+  e.preventDefault();
+  const parts=cellKey.split('_');
+  const dateStr=parts[parts.length-1];
+  const td=document.getElementById('cell_'+cellKey);
+  if(td)td.style.background='var(--surface)';
+  if(!dragWorker)return;
+  if(!assignments[cellKey])assignments[cellKey]=[];
+  if(!assignments[cellKey].includes(dragWorker)){
+    assignments[cellKey].push(dragWorker);
+    saveAssign();renderAssign();
+  }
+  dragWorker=null;dragSource=null;
+}
+
+function removeFromCell(cellKey,worker){
+  if(!assignments[cellKey])return;
+  assignments[cellKey]=assignments[cellKey].filter(w=>w!==worker);
+  if(!assignments[cellKey].length)delete assignments[cellKey];
+  saveAssign();renderAssign();
+}
+
+function removeFromPool(type,name){
+  poolWorkers[type]=poolWorkers[type].filter(w=>w!==name);
+  // also clean assignments
+  Object.keys(assignments).forEach(k=>{
+    assignments[k]=assignments[k].filter(w=>w!==name);
+    if(!assignments[k].length)delete assignments[k];
+  });
+  saveAssign();renderAssign();
+}
+
+function openAddPoolWorker(type){
+  addingPoolType=type;
+  document.getElementById('poolWorkerTitle').textContent=type==='staff'?'Add staff member':'Add subcontractor';
+  document.getElementById('poolWorkerName').value='';
+  document.getElementById('poolWorkerModal').classList.add('open');
+  setTimeout(()=>document.getElementById('poolWorkerName').focus(),300);
+}
+function closePoolWorkerModal(){document.getElementById('poolWorkerModal').classList.remove('open');}
+function savePoolWorker(){
+  const name=document.getElementById('poolWorkerName').value.trim();
+  if(!name){showToast('Enter a name','error');return;}
+  if(!poolWorkers[addingPoolType])poolWorkers[addingPoolType]=[];
+  if(!poolWorkers[addingPoolType].includes(name)){
+    poolWorkers[addingPoolType].push(name);
+    saveAssign();renderAssign();showToast('Added','success');
+  }
+  closePoolWorkerModal();
+}
+
+function renderSimproDateOptions(dates){
+  const sel=document.getElementById('simproDateSel');
+  const cur=sel.value;
+  sel.innerHTML='';
+  dates.forEach(d=>{
+    const o=document.createElement('option');
+    o.value=dateKey(d);
+    o.textContent=d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+    sel.appendChild(o);
+  });
+  if(cur)sel.value=cur;
+}
+
+function renderSimproSummary(){
+  const sel=document.getElementById('simproDateSel');
+  if(!sel)return;
+  const dateStr=sel.value;
+  if(!dateStr){document.getElementById('simproOutput').textContent='Select a date above.';return;}
+  const d=new Date(dateStr);
+  const label=d.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const activeJobs=getActiveJobs(getAssignDates());
+  const jobsOnDay=activeJobs.filter(j=>{
+    const s=new Date(j.start),e=new Date(j.end);
+    return d>=s&&d<=e;
+  });
+  let lines=[];
+  lines.push('DAILY JOB ASSIGNMENT — '+label.toUpperCase());
+  lines.push('─'.repeat(48));
+  if(!jobsOnDay.length){lines.push('No jobs scheduled for this day.');
+  } else {
+    jobsOnDay.forEach((j,i)=>{
+      const cellKey=`${j.id}_${dateStr}`;
+      const assigned=(assignments[cellKey]||[]);
+      lines.push('');
+      lines.push(`${i+1}. ${j.name}`);
+      if(j.scope)lines.push(`   Scope: ${j.scope}`);
+      lines.push(`   Assigned: ${assigned.length?assigned.join(', '):'— not yet assigned'}`);
+      if(j.notes)lines.push(`   Notes: ${j.notes}`);
+    });
+  }
+  lines.push('');
+  lines.push('─'.repeat(48));
+  lines.push('Generated from Job Scheduler');
+  document.getElementById('simproOutput').textContent=lines.join('\n');
+}
+
+function copySimPRO(){
+  const text=document.getElementById('simproOutput').textContent;
+  navigator.clipboard.writeText(text).then(()=>showToast('Copied to clipboard!','success')).catch(()=>showToast('Copy failed — select text manually','error'));
+}
+
+loadAssign();
+// ── END LABOUR ASSIGNMENT ──────────────────────────────────────────
+
+load();
+renderAll();
+document.getElementById('jobModal').addEventListener('click',e=>{if(e.target===document.getElementById('jobModal'))closeJobModal();});
+document.getElementById('workerModal').addEventListener('click',e=>{if(e.target===document.getElementById('workerModal'))closeWorkerModal();});
+document.getElementById('confirmOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('confirmOverlay'))closeConfirm();});
+document.getElementById('poolWorkerModal').addEventListener('click',e=>{if(e.target===document.getElementById('poolWorkerModal'))closePoolWorkerModal();});
+document.getElementById('poolWorkerName').addEventListener('keydown',e=>{if(e.key==='Enter')savePoolWorker();});
+if(sheetUrl)pullFromSheet().then(()=>renderAll());
+</script>
+</body>
+</html>
